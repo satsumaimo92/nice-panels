@@ -40,5 +40,6 @@ jsDelivr が配信対象にするのは public リポジトリのみ。
 
 - `webp/` が原本(可逆)。`w800/` は配信用に軽くしたもの(グレー・幅800px・非可逆WebP q60、全体で約1/3)。
 - 配信は GitHub Pages: `https://satsumaimo92.github.io/nice-panels/w800/nice_001_1.webp`
-- コマを増やしたとき: `python3 build_webp.py` → `python3 build_w800.py` → コミットして push
+- コマを増やしたとき: `python3 build_webp.py` → `python3 build_w800.py` → `../numbering/check_numbers.py` で番号を点検 → コミットして push
+- 元の PNG には古い番号のままの話がある。`build_webp.py` が `../numbering/nice_numbering.py` の対応表で正しい話数に直す（`--src` のファイル名がもう正しいときは `--true-names`）
 - ファイル名は 1〜500話が3桁(`nice_001_1`)、501話以降が4桁(`nice_0501_1`)。

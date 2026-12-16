@@ -21,12 +21,23 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import sys
 import time
 from pathlib import Path
 
 from PIL import Image
 
 HERE = Path(__file__).resolve().parent
+# 元の PNG には古い番号のままの話がある。正しい話数への対応は ../numbering/nice_numbering.py だけに書く
+sys.path.insert(0, str(HERE.parent / "numbering"))
+from nice_numbering import true_ep  # noqa: E402
+
+
+def true_stem(p: Path, as_is: bool) -> str | None:
+    """nice_0653_2 → nice_0654_2 のように正しい話数の名前にする。使ってはいけない絵は None"""
+    _, ep, k = p.stem.split("_")
+    n = int(ep) if as_is else true_ep(int(ep))
+    return None if n is None else f"nice_{n:0{len(ep)}d}_{k}"
 
 
 def main() -> None:
@@ -34,6 +45,7 @@ def main() -> None:
     ap.add_argument("--src", default=str(HERE), help="PNGフォルダ(既定: このスクリプトの場所)")
     ap.add_argument("--webp-dir", default=str(HERE / "webp"), help="WebP出力先")
     ap.add_argument("--limit", type=int, default=0, help="一度に変換する上限(0=無制限)")
+    ap.add_argument("--true-names", action="store_true", help="--src のファイル名がもう正しい話数のとき")
     args = ap.parse_args()
 
     src = Path(args.src)
@@ -41,14 +53,16 @@ def main() -> None:
     webp.mkdir(parents=True, exist_ok=True)
 
     pngs = sorted(src.glob("*.png"))
-    todo = [p for p in pngs if not (webp / f"{p.stem}.webp").exists()]
+    names = {p: true_stem(p, args.true_names) for p in pngs}
+    pngs = [p for p in pngs if names[p]]
+    todo = [p for p in pngs if not (webp / f"{names[p]}.webp").exists()]
     if args.limit:
         todo = todo[: args.limit]
 
     t0 = time.time()
     for p in todo:
-        dst = webp / f"{p.stem}.webp"
-        tmp = webp / f"{p.stem}.webp.tmp"          # 中断対策: 一時名で書いて原子的に置換
+        dst = webp / f"{names[p]}.webp"
+        tmp = webp / f"{names[p]}.webp.tmp"          # 中断対策: 一時名で書いて原子的に置換
         Image.open(p).save(tmp, "WEBP", lossless=True, quality=100, method=4)
         os.replace(tmp, dst)
     el = time.time() - t0
